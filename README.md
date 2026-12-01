@@ -2,7 +2,7 @@
 
 A minimal reproduction for a plotly.js bug: if the browser cancels a touch pan, plotly.js keeps the pan preview on screen. The traces then sit away from the positions that the axes give them.
 
-plotly.js issue: TBD
+plotly.js issue: [plotly/plotly.js#8220](https://github.com/plotly/plotly.js/issues/8220)
 
 ## What happens
 
