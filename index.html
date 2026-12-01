@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>plotly.js touchcancel repro</title>
+  <style>
+    body { margin: 0; font: 14px sans-serif; }
+    #info { padding: 8px 12px; }
+  </style>
+</head>
+<body>
+  <div id="info"></div>
+  <div id="graph"></div>
+  <script>
+    // ?v=3.7.0 picks the CDN build. ?src=<url> loads any other build, for example a local one.
+    const params = new URLSearchParams(location.search);
+    const version = params.get('v') || '4.3.1';
+    const dragmode = params.get('dragmode') || 'pan';
+    const src = params.get('src') || `https://cdn.plot.ly/plotly-${version}.min.js`;
+    document.getElementById('info').textContent = `plotly.js from ${src}, dragmode ${dragmode}`;
+
+    const WIDTH = 600, HEIGHT = 400;
+    const MARGIN = { l: 60, r: 20, t: 20, b: 50 };
+    const POINT = 5;
+
+    window.relayouts = [];
+
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = async () => {
+      const x = Array.from({ length: 11 }, (_, i) => i);
+      await Plotly.newPlot('graph', [{
+        x, y: x, mode: 'markers', marker: { size: 12 }
+      }], {
+        width: WIDTH, height: HEIGHT, margin: MARGIN,
+        dragmode,
+        xaxis: { range: [-1, 11] },
+        yaxis: { range: [-1, 11] },
+        // Crosshair at (5, 5), drawn from the axes. The marker at (5, 5) must sit on it.
+        shapes: [
+          { type: 'line', x0: POINT, x1: POINT, yref: 'paper', y0: 0, y1: 1, line: { color: 'red' } },
+          { type: 'line', y0: POINT, y1: POINT, xref: 'paper', x0: 0, x1: 1, line: { color: 'red' } }
+        ]
+      });
+      const gd = document.getElementById('graph');
+      gd.on('plotly_relayout', (e) => window.relayouts.push(e));
+      window.plotlyVersion = Plotly.version;
+      window.ready = true;
+    };
+    document.head.appendChild(script);
+
+    // Pixel distance between the marker at (POINT, POINT) and where the axes say that point is.
+    window.measure = () => {
+      const gd = document.getElementById('graph');
+      const svg = gd.querySelector('.main-svg').getBoundingClientRect();
+      const marker = gd.querySelectorAll('.scatterlayer .trace .points path')[POINT].getBoundingClientRect();
+      const [x0, x1] = gd.layout.xaxis.range;
+      const [y0, y1] = gd.layout.yaxis.range;
+      const pw = WIDTH - MARGIN.l - MARGIN.r;
+      const ph = HEIGHT - MARGIN.t - MARGIN.b;
+      const axisX = MARGIN.l + (POINT - x0) / (x1 - x0) * pw;
+      const axisY = MARGIN.t + (y1 - POINT) / (y1 - y0) * ph;
+      const markerX = marker.left + marker.width / 2 - svg.left;
+      const markerY = marker.top + marker.height / 2 - svg.top;
+      return {
+        offsetX: +(markerX - axisX).toFixed(2),
+        offsetY: +(markerY - axisY).toFixed(2),
+        xRange: gd.layout.xaxis.range.map((v) => +v.toFixed(3)),
+        yRange: gd.layout.yaxis.range.map((v) => +v.toFixed(3)),
+        dragdataSet: '_dragdata' in gd,
+        zoomboxShown: gd.querySelectorAll('.zoombox').length > 0,
+        relayoutEvents: window.relayouts.length
+      };
+    };
+  </script>
+</body>
+</html>

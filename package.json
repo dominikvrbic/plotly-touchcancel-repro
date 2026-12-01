@@ -1,0 +1,14 @@
+{
+  "name": "plotly-touchcancel-repro",
+  "private": true,
+  "description": "plotly.js keeps a cancelled touch pan on screen, so the traces no longer match the axes",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "repro": "node repro.mjs",
+    "repro:zoom": "node repro.mjs 4.3.1 --zoom"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
